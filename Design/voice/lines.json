@@ -1,0 +1,39 @@
+{
+  "slouch": [
+    "[gasps] You're melting! Sit up before you turn into a puddle.",
+    "Psst. You're doing the sad loaf. Only cats are allowed to loaf.",
+    "[sighs] Your spine called. It wants its dignity back.",
+    "Hey, tall human. Where did the tall go?",
+    "[mischievously] I see a croissant. It's you. Uncurl, please.",
+    "Sit up straight and I'll pretend I didn't see that."
+  ],
+  "techNeck": [
+    "Your head is going on a little trip towards the screen. Bring it home.",
+    "[whispers] Chin back. Like a pigeon. A very dignified pigeon.",
+    "The screen isn't going anywhere. Neither should your neck.",
+    "Turtle mode detected. Retract the head, please.",
+    "[giggles] You're sniffing the laptop again. Ears over shoulders!"
+  ],
+  "lean": [
+    "Whoa, whoa, you're tipping! Even I land better than that.",
+    "You're leaning like the Tower of Pisa. Level out.",
+    "[curious] Are you trying to hear something over there? Straighten up.",
+    "Lopsided human detected. Re-centre, please."
+  ],
+  "tooClose": [
+    "[squints] Too close! I can count your eyelashes.",
+    "Back up a little. The pixels won't bite. I might.",
+    "Personal space, please. For you and the screen.",
+    "[laughs] Are you trying to climb in? Lean back."
+  ],
+  "cleared": [
+    "[purrs] Much better. Look at you, all tall.",
+    "Ooh, posture! I'm impressed.",
+    "[happy] There it is. Spine of a champion.",
+    "Perfect. I'll go back to my nap now.",
+    "Ten out of ten. No notes."
+  ],
+  "calStart": ["Okay! Sit up nice and tall, look at your screen, and hold still for me."],
+  "calDone": ["Got it. That's your best self. I'll be watching. Lovingly."],
+  "calFail": ["Hmm, I can't see you properly. Find some light and try again?"]
+}

@@ -1,0 +1,17 @@
+# Build output
+Purrsture.app/
+PostureMonitor.app/
+*.csv
+.DS_Store
+
+# Working files from making the art and voice (logs, raw takes, account-specific ids)
+Design/old/
+Design/art/*.log
+Design/art/gen.out
+Design/voice/raw/
+Design/voice/previews/
+Design/voice/design.json
+Design/voice/created.json
+Design/voice/preview_ids.txt
+Design/voice/voice_id.txt
+.env
