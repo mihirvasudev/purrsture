@@ -17,3 +17,6 @@ Design/voice/voice_id.txt
 .env
 build/
 Purrsture.xcodeproj/
+
+# Full-size launch image (rebuild with: swift Design/art/make-launch.swift)
+docs/launch.png

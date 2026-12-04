@@ -5,6 +5,10 @@
 <p align="center"><b>A tiny cat in your Mac's menu bar that nags you to sit up straight.</b><br>
 Free, open source, and fully private: your camera never leaves your Mac.</p>
 
+<p align="center"><a href="https://github.com/mihirvasudev/purrsture/releases/latest/download/Purrsture.dmg"><b>⬇ Download for Mac</b></a> &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; signed &amp; notarized</p>
+
+<p align="center"><img src="docs/launch.jpg" width="820" alt="Illustration: a person hunched over a laptop at night while a grey cat pops out of the screen saying 'Turtle mode detected. Retract the head, please.' Headline: Sit up. The cat is watching."></p>
+
 <p align="center">
 <img src="docs/popover.png" width="300" alt="Popover: the cat sits on a spirit level, posture readings below">
 &nbsp;
