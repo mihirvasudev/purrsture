@@ -21,7 +21,17 @@ Sit up and it purrs. Click it and it goes away.
 
 ## Install
 
-You need a Mac with **Apple Silicon** and **macOS 14 or later**, plus Apple's free command-line tools (`xcode-select --install`, if you don't have Xcode).
+<p><a href="https://github.com/mihirvasudev/purrsture/releases/latest/download/Purrsture.dmg"><b>⬇ Download Purrsture for Mac</b></a> &nbsp;·&nbsp; macOS 14 or later</p>
+
+1. Open `Purrsture.dmg` and drag **Purrsture** into **Applications**.
+2. Open Purrsture from Applications. A cat appears in your menu bar.
+3. Click **Allow** when macOS asks for camera access, then calibrate. This takes about 30 seconds.
+
+The app is signed with a Developer ID and notarized by Apple, so it opens without security warnings. To start it automatically, switch on **At login** under *Tuning* in its popover. The download works on Apple Silicon and Intel Macs; it has only been tested on Apple Silicon.
+
+### Or build it yourself
+
+With Apple's free command-line tools installed (`xcode-select --install`):
 
 ```bash
 git clone https://github.com/mihirvasudev/purrsture.git
@@ -29,7 +39,7 @@ cd purrsture
 ./run.sh
 ```
 
-`run.sh` builds `Purrsture.app` on your Mac in about 20 seconds and opens it. To keep it, copy it to `~/Applications` with `./build.sh --install`, then switch on **At login** in its settings. macOS asks for camera access once. If you rebuild, macOS may ask again.
+`run.sh` builds `Purrsture.app` on your Mac in about 20 seconds and opens it. `./build.sh --install` copies it to `~/Applications`. A self-built copy is signed only for your Mac, so macOS may ask for camera access again after each rebuild.
 
 ## Calibrate (about 30 seconds)
 
@@ -97,6 +107,10 @@ swiftc -O -swift-version 5 -target arm64-apple-macos14.0 Sources/*.swift -o /tmp
 
 - **Art.** `Design/art/gen-cat.sh` generates an 8-pose sprite sheet, then the icon, with Codex image generation. `swift Design/art/slice.swift` keys out the magenta background and cuts the sheet into poses. `swift Design/art/make-icon.swift` builds the `.icns`.
 - **Voice.** `Design/voice/make-voice.sh` designs a voice with the [ElevenLabs CLI](https://www.npmjs.com/package/@elevenlabs/cli), renders every line in `Design/voice/lines.json`, and levels them to -18 LUFS. To use it, set `ELEVENLABS_API_KEY`, delete `Resources/voice/*.m4a`, edit the lines and run the script. Only the line text is sent to ElevenLabs.
+
+## Releasing
+
+`scripts/release.sh` builds the download. It generates the Xcode project from `project.yml` with xcodegen, archives a universal build, signs it with the Developer ID team in `project.yml`, sends it to Apple for notarization, staples the ticket and wraps it in a `.dmg`. Upload the result to a GitHub release as `Purrsture.dmg`, which is the name the download link above expects. Forks: change `DEVELOPMENT_TEAM` and the bundle ID in `project.yml` to your own.
 
 Pull requests are welcome: new cat lines, more languages, Intel support, or smarter posture signals.
 

@@ -15,3 +15,5 @@ Design/voice/created.json
 Design/voice/preview_ids.txt
 Design/voice/voice_id.txt
 .env
+build/
+Purrsture.xcodeproj/
