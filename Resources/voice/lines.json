@@ -33,7 +33,39 @@
     "Perfect. I'll go back to my nap now.",
     "Ten out of ten. No notes."
   ],
-  "calStart": ["Okay! Sit up nice and tall, look at your screen, and hold still for me."],
-  "calDone": ["Got it. That's your best self. I'll be watching. Lovingly."],
-  "calFail": ["Hmm, I can't see you properly. Find some light and try again?"]
+  "calStart": [
+    "Okay! Sit up nice and tall, look at your screen, and hold still for me."
+  ],
+  "calDone": [
+    "Got it. That's your best self. I'll be watching. Lovingly."
+  ],
+  "calFail": [
+    "Hmm, I can't see you properly. Find some light and try again?"
+  ],
+  "nag2": [
+    "[sighs] I said sit up. That wasn't a suggestion.",
+    "Hello? Still a croissant. Still watching.",
+    "You heard me the first time. I know you did.",
+    "Your posture is giving question mark. Fix it.",
+    "[impatient] Sit. Up. I'll wait."
+  ],
+  "nag3": [
+    "[annoyed] Okay, I'm officially judging you. Sit up.",
+    "I've seen wet noodles with better posture.",
+    "[groans] You're shaped like a shrimp. A sad shrimp.",
+    "At this rate your spine is going to file a complaint.",
+    "I will start meowing at three a.m. Don't test me."
+  ],
+  "nag4": [
+    "[shouting] SIT UP! I'm a cat and even I'm embarrassed for you.",
+    "[dramatic] Final warning. After this, I knock your coffee off the desk.",
+    "Fine. Slouch. Become a question mark. See if I care. [sniffs] I care. Sit up.",
+    "[exasperated] How long are we doing this? Straighten. Up. Now.",
+    "That's it. I'm telling your chiropractor."
+  ],
+  "relief": [
+    "[relieved] Finally. Was that so hard?",
+    "Thank you. I was about to knock something over.",
+    "[sighs happily] There you are. Don't make me do that again."
+  ]
 }

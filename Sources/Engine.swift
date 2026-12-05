@@ -85,7 +85,7 @@ enum Analyzer {
 
         // Body pose, for shoulders (and eyes if landmarks fail).
         func pt(_ o: VNHumanBodyPoseObservation, _ j: VNHumanBodyPoseObservation.JointName) -> CGPoint? {
-            guard let p = try? o.recognizedPoint(j), p.confidence > 0.3 else { return nil }
+            guard let p = try? o.recognizedPoint(j), p.confidence > (j == .leftShoulder || j == .rightShoulder ? 0.5 : 0.3) else { return nil }
             return CGPoint(x: Double(p.location.x) * aspect, y: Double(p.location.y))
         }
         let faceC = CGPoint(x: Double(bb.midX) * aspect, y: Double(bb.midY))
@@ -244,7 +244,12 @@ struct Profile: Codable {
     var demo: [String: Double]?          // median change during the slouch demo
     var created = Date()
 
-    func threshold(_ s: Signal) -> Double { thresholds[s.rawValue] ?? s.defaultThreshold }
+    /// Lowest a learned level may go, as a fraction of the standard one (also applied to older saved profiles).
+    static func floorFraction(_ s: Signal) -> Double { s == .drop ? 0.5 : 0.6 }
+
+    func threshold(_ s: Signal) -> Double {
+        max(thresholds[s.rawValue] ?? s.defaultThreshold, Self.floorFraction(s) * s.defaultThreshold)
+    }
 
     /// Builds a profile, or explains why the calibration wasn't good enough.
     static func build(good: [Metrics], slouch: [Metrics]?) -> (Profile?, String?) {
@@ -275,7 +280,7 @@ struct Profile: Codable {
                 if v >= max(6 * n, 0.4 * s.defaultThreshold) {
                     // Trigger about two-thirds of the way into *your* slouch, within sane bounds.
                     // Nodding to the keyboard is normal, so head-angle levels never go below 60% of standard.
-                    let floor = max(4 * n, (s == .pitch || s == .nose ? 0.6 : 0.35) * s.defaultThreshold)
+                    let floor = max(4 * n, Profile.floorFraction(s) * s.defaultThreshold)
                     thr[s.rawValue] = min(max(0.65 * v, floor), 1.3 * s.defaultThreshold)
                 }
             }
@@ -329,9 +334,12 @@ struct Judge {
                 score = (score * max(0, shift)).squareRoot()
             }
             // A nod alone (looking down at the keyboard) counts for less unless the head also moved down or forward.
+            // A nod is tech neck only if the head also travelled down or towards the screen;
+            // looking down at the keyboard on its own doesn't count.
             if s == .pitch || s == .nose {
-                let moved = (vals[.drop] ?? 0) > 0.3 * profile.threshold(.drop) || (vals[.grow] ?? 0) > 0.3 * profile.threshold(.grow)
-                if !moved { score *= 0.75 }
+                let forward = max(0, (vals[.drop] ?? 0) / (profile.threshold(.drop) * sensitivity),
+                                  (vals[.grow] ?? 0) / (profile.threshold(.grow) * sensitivity))
+                score = (score * min(1.5, forward / 0.5)).squareRoot()
             }
             if score > out[s.issue]!.0 { out[s.issue] = (score, s.describe(v)) }
         }
@@ -389,12 +397,20 @@ struct Tracker {
     static func usable(_ m: Metrics, base: Metrics) -> Bool {
         guard m.confidence >= 0.45 else { return false }
         if let y = m.yaw, let b = base.yaw, abs(y - b) > 28 { return false }
+        if let p = m.pitch, let b = base.pitch, abs(p - b) > 24 { return false }   // looking down at a phone or keyboard
         return true
     }
 
     mutating func frame(_ raw: Metrics) {
         lookingAway = !Self.usable(raw, base: judge.base)
         guard !lookingAway else { return }
+        var raw = raw
+        // Half-visible shoulders make body pose guess wildly. Keep them only if they're the same width,
+        // relative to your eye spacing, as when you calibrated.
+        if let sw = raw.shoulderW, let bw = judge.base.shoulderW, abs((sw / raw.iod) / (bw / judge.base.iod) - 1) > 0.25 {
+            raw.shoulderW = nil; raw.shoulderTilt = nil; raw.neckRatio = nil; raw.lateral = nil
+            raw.points["ls"] = nil; raw.points["rs"] = nil
+        }
         let s = smoother.add(raw)
         last = s
         lastScores = judge.update(s)

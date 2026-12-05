@@ -45,18 +45,21 @@ struct SpeechBubble: View {
     var caption: String?
     var tail: Edge = .leading
     var maxWidth: CGFloat = 210
+    var accent: Color? = nil
+    var textSize: CGFloat = 13
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(text)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(.system(size: textSize, weight: textSize > 13 ? .heavy : .semibold, design: .rounded))
                 .foregroundStyle(Ink.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            if let caption { Caption(text: caption, size: 8.5) }
+            if let caption { Caption(text: caption, color: accent ?? Ink.inkSoft, size: 8.5) }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: maxWidth, alignment: .leading)
         .inkCard(radius: 14, shadow: 2.5)
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent ?? .clear, lineWidth: 2.5))
         .overlay(alignment: tail == .leading ? .leading : .bottomLeading) { tailShape }
     }
 
@@ -87,10 +90,31 @@ struct PopoverView: View {
     var openCalibration: () -> Void
     var quit: () -> Void
     @State private var tuning = false
+    @State private var contentHeight: CGFloat = 640
 
-    var body: some View {
+    /// The popover never grows past the screen; when Tuning makes it taller, it scrolls.
+    var scrolls = true   // snapshots render without the scroll view (ImageRenderer can't draw one)
+
+    @ViewBuilder var body: some View {
+        if scrolls { scrolling } else { content.paper() }
+    }
+
+    private var scrolling: some View {
+        let maxHeight = (NSScreen.main?.visibleFrame.height ?? 800) - 30
+        return ScrollView(.vertical, showsIndicators: contentHeight > maxHeight) {
+            content
+                .background(GeometryReader { g in Color.clear.preference(key: HeightKey.self, value: g.size.height) })
+        }
+        .scrollDisabled(contentHeight <= maxHeight)
+        .frame(width: 360, height: min(contentHeight, maxHeight))
+        .onPreferenceChange(HeightKey.self) { contentHeight = $0 }
+        .paper()
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
+            if m.suspectCalibration && m.mode == .running { suspectBanner }
             hero
             if m.mode == .running && !m.away { gauges }
             stats
@@ -100,8 +124,22 @@ struct PopoverView: View {
         }
         .padding(18)
         .frame(width: 360)
-        .paper()
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: m.mood)
+    }
+
+    private var suspectBanner: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "questionmark.circle.fill").font(.system(size: 18)).foregroundStyle(Ink.brass)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("I've been nagging nonstop.").font(.system(size: 12, weight: .bold)).foregroundStyle(Ink.ink)
+                Text("If you're actually sitting well, your setup changed. Recalibrate?").font(.system(size: 11)).foregroundStyle(Ink.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Button("Recalibrate") { openCalibration() }.buttonStyle(.ink(Ink.brass, foreground: Ink.graphite, compact: true))
+        }
+        .padding(12)
+        .inkCard(fill: Ink.paperDeep, radius: 12, shadow: 2)
     }
 
     private var header: some View {
@@ -167,6 +205,7 @@ struct PopoverView: View {
             if m.away { return "waiting for you to come back" }
             if m.lookingAway { return "not judging while you look away" }
             if let u = m.uprightSince, m.active.isEmpty { return "in level for \(duration(Date().timeIntervalSince(u)))" }
+            if m.nagLevel > 0 { return "nag level \(m.nagLevel) of 4" }
             return "drifting from your baseline"
         }
     }
@@ -246,6 +285,8 @@ struct PopoverView: View {
                     ToggleChip(title: "Log stats", isOn: m.logOn, help: "Write per-minute posture totals to a local CSV") { m.logOn.toggle() }
                     ToggleChip(title: "At login", isOn: m.openAtLogin, help: "Open Purrsture when you log in") { m.toggleLogin() }
                 }
+                ToggleChip(title: "Get meaner if I ignore it", isOn: m.escalate,
+                           help: "Nag again after 40 s, 60 s, 90 s, then every 2 minutes, getting sassier each time") { m.escalate.toggle() }
                 if m.logOn {
                     Button { NSWorkspace.shared.activateFileViewerSelecting([m.logURL]) } label: { Caption(text: "Show log in Finder →", color: Ink.slate) }
                         .buttonStyle(.plain)
@@ -321,16 +362,31 @@ struct NudgeView: View {
     @ObservedObject var m: Monitor
     var dismiss: () -> Void
 
+    var openCalibration: () -> Void = {}
+
     var body: some View {
         let cleared = m.mood == .happy
+        let level = cleared ? 0 : m.nagLevel
+        let caption: String? = cleared ? "back in level ✓" : m.worstIssue.map { i in
+            level >= 2 ? "nag \(level) of 4 · \(i.shortTitle)" : "\(i.shortTitle) · click to dismiss"
+        }
         HStack(alignment: .bottom, spacing: 2) {
             VStack(alignment: .trailing, spacing: 6) {
-                SpeechBubble(text: m.line ?? (m.worstIssue?.command ?? "Nice."),
-                             caption: cleared ? "back in level ✓" : m.worstIssue.map { "\($0.shortTitle) · click to dismiss" },
-                             tail: .leading, maxWidth: 230)
+                SpeechBubble(text: m.line ?? (m.worstIssue?.command ?? "Nice."), caption: caption, tail: .leading,
+                             maxWidth: level >= 4 ? 250 : 230, accent: level >= 3 ? Ink.signal : (level == 2 ? Ink.brass : nil),
+                             textSize: level >= 4 ? 15 : 13)
+                if m.suspectCalibration && !cleared {
+                    Button("Sitting well? Recalibrate") { openCalibration() }
+                        .buttonStyle(.ink(Ink.card, foreground: Ink.ink, compact: true))
+                }
             }
             .padding(.bottom, 56)
-            Cat(mood: m.mood, size: 132)
+            // Past the second nag, the cat gets agitated.
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: level < 3)) { t in
+                let w = level >= 3 ? sin(t.date.timeIntervalSinceReferenceDate * (level >= 4 ? 22 : 14)) * (level >= 4 ? 4 : 2.5) : 0
+                Cat(mood: m.mood, size: level >= 4 ? 150 : 132)
+                    .rotationEffect(.degrees(w), anchor: .bottom)
+            }
         }
         .padding(.trailing, 6)
         .frame(width: 400, height: 190, alignment: .bottomTrailing)
@@ -553,4 +609,9 @@ struct CalibrationView: View {
             Button { close() } label: { Label("Start watching", systemImage: "eye") }.buttonStyle(.ink(Ink.ink))
         }
     }
+}
+
+struct HeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }

@@ -24,9 +24,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
         popover.behavior = .transient
         popover.animates = true
-        popover.contentViewController = NSHostingController(rootView: PopoverView(m: monitor, openCalibration: { [weak self] in
+        let host = NSHostingController(rootView: PopoverView(m: monitor, openCalibration: { [weak self] in
             self?.popover.performClose(nil); self?.openCalibration()
         }, quit: { NSApp.terminate(nil) }))
+        host.sizingOptions = [.preferredContentSize]   // the popover follows the content's (capped) height
+        popover.contentViewController = host
 
         nudgePanel = makeNudgePanel()
 
@@ -78,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         let host = NSHostingView(rootView: NudgeView(m: monitor, dismiss: { [weak self] in
             self?.nudgeDismissed = true; self?.hideNudge()
-        }))
+        }, openCalibration: { [weak self] in self?.openCalibration() }))
         host.frame = p.contentRect(forFrameRect: p.frame)
         p.contentView = host
         return p
@@ -175,23 +177,29 @@ func snapshots(_ folder: String) {
         m.mode = .running; m.away = false; m.cameraOn = true; m.uprightSince = now.addingTimeInterval(-760)
         m.uprightSeconds = 3100; m.driftSeconds = 520; m.nudges = 3
         m.scores = [.slouch: 0.22, .techNeck: 0.35, .lean: 0.1, .tooClose: 0.05]
-        save("popover-upright", PopoverView(m: m, openCalibration: {}, quit: {}))
+        save("popover-upright", PopoverView(m: m, openCalibration: {}, quit: {}, scrolls: false))
 
         m.scores = [.slouch: 1.18, .techNeck: 0.62, .lean: 0.2, .tooClose: 0.4]; m.active = [.slouch]; m.meter = 9
-        save("popover-drifting", PopoverView(m: m, openCalibration: {}, quit: {}))
+        save("popover-drifting", PopoverView(m: m, openCalibration: {}, quit: {}, scrolls: false))
 
         m.alerted = true; m.line = "You're melting! Sit up before you turn into a puddle."
-        save("popover-alert", PopoverView(m: m, openCalibration: {}, quit: {}))
+        save("popover-alert", PopoverView(m: m, openCalibration: {}, quit: {}, scrolls: false))
         save("nudge-slouch", NudgeView(m: m, dismiss: {}).background(Color.gray.opacity(0.3)))
         m.active = [.techNeck]; m.scores[.techNeck] = 1.3; m.scores[.slouch] = 0.3; m.line = "Turtle mode detected. Retract the head, please."
         save("nudge-techneck", NudgeView(m: m, dismiss: {}).background(Color.gray.opacity(0.3)))
 
+        m.nagLevel = 3; m.line = "I've seen wet noodles with better posture."
+        save("nudge-level3", NudgeView(m: m, dismiss: {}).background(Color.gray.opacity(0.3)))
+        m.nagLevel = 4; m.suspectCalibration = true; m.line = "Final warning. After this, I knock your coffee off the desk."
+        save("nudge-level4", NudgeView(m: m, dismiss: {}).background(Color.gray.opacity(0.3)))
+        save("popover-suspect", PopoverView(m: m, openCalibration: {}, quit: {}, scrolls: false))
+        m.suspectCalibration = false; m.nagLevel = 0
         m.active = []; m.alerted = false; m.clearedAt = now; m.line = "Much better. Look at you, all tall."
         m.scores = [.slouch: 0.1, .techNeck: 0.2, .lean: 0.1, .tooClose: 0.0]
         save("nudge-cleared", NudgeView(m: m, dismiss: {}).background(Color.gray.opacity(0.3)))
 
         m.clearedAt = nil; m.mode = .paused; m.cameraOn = false
-        save("popover-paused", PopoverView(m: m, openCalibration: {}, quit: {}))
+        save("popover-paused", PopoverView(m: m, openCalibration: {}, quit: {}, scrolls: false))
 
         m.mode = .calibrating; m.cameraOn = true
         var fake = Metrics(eyeX: 0.68, eyeY: 0.66, iod: 0.13, faceW: 0.3, faceH: 0.4, eyeTilt: 2, shoulderW: 0.6)

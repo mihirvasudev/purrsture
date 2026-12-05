@@ -110,6 +110,17 @@ final class Monitor: ObservableObject {
     @Published var voiceOn: Bool { didSet { defaults.set(voiceOn, forKey: "voice") } }
     @Published var bannersOn: Bool { didSet { defaults.set(bannersOn, forKey: "banners") } }
     @Published var logOn: Bool { didSet { defaults.set(logOn, forKey: "log"); logBucket = [:]; logMinuteStart = Date() } }
+    @Published var escalate: Bool { didSet { defaults.set(escalate, forKey: "escalate") } }
+
+    // Escalation: 0 = not nagging, 1 = first nudge … 4 = full drama.
+    @Published var nagLevel = 0
+    @Published var suspectCalibration = false
+    private var lastNagAt: Date?
+    private var lastClearedAt: Date?
+    private var levelAtClear = 0
+    private var history: [(Date, Bool)] = []      // per tick: was posture flagged (last 15 min, memory only)
+    /// Seconds to wait at each level before nagging again, if you're still slouched.
+    private let nagGaps: [Double] = [0, 40, 60, 90, 120]
 
     var tracker: Tracker?
     private var calGood: [Metrics] = []
@@ -138,6 +149,7 @@ final class Monitor: ObservableObject {
         voiceOn = defaults.object(forKey: "voice") as? Bool ?? true
         bannersOn = defaults.object(forKey: "banners") as? Bool ?? false
         logOn = defaults.bool(forKey: "log")
+        escalate = defaults.object(forKey: "escalate") as? Bool ?? true
         if let p = profile { tracker = Tracker(profile: p, sensitivity: sensitivity) }
     }
 
@@ -233,6 +245,7 @@ final class Monitor: ObservableObject {
     private func resetTracking() {
         tracker?.reset()
         alerted = false; away = true; lookingAway = false; lastSeen = nil; meter = 0
+        nagLevel = 0; lastNagAt = nil
         active = []; scores = [:]; reasons = [:]
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["posture"])
     }
@@ -312,6 +325,7 @@ final class Monitor: ObservableObject {
         guard let p else { calPhase = .failed("Something went wrong."); return }
         profile = p
         tracker = Tracker(profile: p, sensitivity: sensitivity)
+        history = []; suspectCalibration = false; levelAtClear = 0; lastClearedAt = nil
         calPhase = .done
         line = voice.say("calDone", speak: voiceOn)
     }
@@ -415,27 +429,45 @@ final class Monitor: ObservableObject {
             if logOn { for i in active { logBucket[i.rawValue, default: 0] += dt }; if active.isEmpty { logBucket["good", default: 0] += dt } }
         }
         switch event {
-        case .nudge(let issue)?: nudge(issue)
+        case .nudge(let issue)?:
+            // Slumping again soon after sitting up doesn't reset the cat's patience.
+            let resume = lastClearedAt.map { now.timeIntervalSince($0) < 180 } ?? false
+            nudge(issue, level: resume && escalate ? max(1, levelAtClear) : 1)
         case .cleared?:
             alerted = false
             clearedAt = now
             uprightSince = now
+            lastClearedAt = now
+            levelAtClear = nagLevel
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["posture"])
-            line = voice.say("cleared", speak: voiceOn)
+            line = voice.say(nagLevel >= 3 ? "relief" : "cleared", speak: voiceOn)
+            nagLevel = 0
             onCleared?()
         case nil: break
         }
-        // Still slouched long after a nudge: remind again every 5 minutes.
-        if alerted, tr.meter >= delay + 300 { tracker?.alerted = false; tracker?.meter = delay - 1 }
+        // Still slouched after a nudge: nag again, meaner each time (or every 5 minutes if escalation is off).
+        if alerted, !active.isEmpty, let last = lastNagAt, let worst = worstIssue {
+            let gap = escalate ? nagGaps[min(nagLevel, 4)] : 300
+            if now.timeIntervalSince(last) >= gap { nudge(worst, level: escalate ? min(4, nagLevel + 1) : 1) }
+        }
+        // Nagging almost nonstop for 15 minutes usually means the calibration no longer fits.
+        history.append((now, !active.isEmpty))
+        history.removeAll { now.timeIntervalSince($0.0) > 900 }
+        if let first = history.first, now.timeIntervalSince(first.0) > 720 {
+            let bad = Double(history.filter(\.1).count) / Double(history.count)
+            suspectCalibration = bad > 0.85 && nudges >= 3
+        }
         flushLog(now)
         objectWillChange.send()   // keeps relative times fresh
     }
 
-    private func nudge(_ issue: Issue) {
+    private func nudge(_ issue: Issue, level: Int) {
         alerted = true
+        nagLevel = level
+        lastNagAt = Date()
         nudges += 1
         if logOn { logBucket["reminders", default: 0] += 1 }
-        line = voice.say(issue.rawValue, speak: voiceOn)
+        line = voice.say(level <= 1 ? issue.rawValue : "nag\(level)", speak: voiceOn)
         onNudge?()
         if bannersOn {
             let c = UNMutableNotificationContent()

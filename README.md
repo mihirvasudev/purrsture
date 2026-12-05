@@ -21,7 +21,7 @@ Purrsture watches your posture through the built-in camera a few times a second.
 > *"Turtle mode detected. Retract the head, please."*
 > *"You're leaning like the Tower of Pisa. Level out."*
 
-Sit up and it purrs. Click it and it goes away.
+Ignore it and it gets meaner: it nags again after 40 seconds, then 60, then 90, then every 2 minutes, each time sassier and more dramatic (*"I've seen wet noodles with better posture."*). Sitting up for a moment and slumping straight back doesn't reset its patience. Sit up properly and it purrs. Click it and it goes away until the next nag.
 
 ## Install
 
@@ -71,9 +71,12 @@ How it avoids nagging:
 - **Hysteresis.** A warning turns on at the trigger level and turns off only below 55% of it, so it doesn't flicker.
 - **Leaky timer.** Bad-posture seconds add up, and good posture drains them twice as fast. A quick stretch doesn't reset the countdown, and a quick glance down doesn't trigger it.
 - **Looking away doesn't count.** While you look at a second monitor or your phone, it pauses judging instead of guessing.
+- **Looking down doesn't count.** A nod on its own (glancing at the keyboard) isn't tech neck. It only counts if your head also moves down or towards the screen, and looking far down (at a phone) pauses judging.
+- **Half-visible shoulders are ignored.** Shoulder readings count only when your shoulders measure the same width as at calibration, so a shoulder half out of frame can't fake a lean.
+- **It notices when its calibration is wrong.** If it has been nagging almost nonstop for 15 minutes, it asks whether you moved your laptop or chair and offers to recalibrate.
 - **Your natural wobble is measured.** Calibration measures how much you move while sitting still and never triggers inside that range.
 
-**Tuning** (in the popover): nudge after 10 s to 2 min (default 15 s); Fussiness Strict, Normal or Chill; voice on or off; optional macOS banners; an optional local CSV of per-minute stats; open at login.
+**Tuning** (in the popover): nudge after 10 s to 2 min (default 15 s); Fussiness Strict, Normal or Chill; voice on or off; **Get meaner if I ignore it** (on by default); optional macOS banners; an optional local CSV of per-minute stats; open at login.
 
 ## Privacy
 
